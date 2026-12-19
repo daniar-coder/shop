@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>витрина • общага</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #050508;
+      --surface: rgba(18, 18, 24, 0.78);
+      --surface-2: rgba(255, 255, 255, 0.035);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f5f6fa;
+      --muted: #8a8b99;
+      --accent: #7c5cff;
+      --accent-2: #00e5c3;
+      --danger: #ff4d6d;
+      --warn: #ffb703;
+      --success: #2ed573;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px 14px 64px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 32px 32px;
+      overflow: hidden;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: 0.28;
+      animation: drift 14s infinite ease-in-out alternate;
+    }
+    .blob-1 { width: 290px; height: 290px; background: var(--accent); top: -80px; left: -70px; }
+    .blob-2 { width: 260px; height: 260px; background: var(--accent-2); bottom: 20px; right: -80px; animation-delay: -6s; }
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(26px, 34px) scale(1.12); }
+    }
+
+    .container {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      text-align: center;
+      padding: 8px 0 4px;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(46, 213, 115, 0.1);
+      border: 1px solid rgba(46, 213, 115, 0.3);
+      color: var(--success);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 99px;
+      margin-bottom: 12px;
+      letter-spacing: 0.2px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+    header h1 {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      background: linear-gradient(135deg, #ffffff 0%, #c6c8dc 55%, #8f93b0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    header p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .pill-muted {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 99px;
+    }
+
+    .admin-stats {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .admin-stats.active { display: grid; }
+    .stat-box {
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.14), rgba(0, 229, 195, 0.08));
+      border: 1px solid rgba(124, 92, 255, 0.28);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 20px; font-weight: 800; color: #fff; }
+
+    .price-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .price-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 18px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+    .price-item:hover {
+      border-color: rgba(124, 92, 255, 0.55);
+      background: rgba(124, 92, 255, 0.07);
+    }
+    .price-item:active { transform: scale(0.985); }
+    .price-item.out-of-stock {
+      opacity: 0.45;
+      border-color: rgba(255, 77, 109, 0.22);
+      cursor: not-allowed;
+    }
+    .price-item.out-of-stock:hover { background: var(--surface-2); }
+    .price-item.out-of-stock h3 { text-decoration: line-through; }
+
+    .item-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .item-emoji {
+      font-size: 22px;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .item-info { min-width: 0; }
+    .item-info h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-info span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .badge-out {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--danger);
+      background: rgba(255, 77, 109, 0.14);
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .price-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .price-tag {
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.42), rgba(0, 229, 195, 0.25));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 12px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    .admin-controls { display: flex; gap: 6px; }
+    .mini-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-on { background: rgba(46, 213, 115, 0.2); color: var(--success); border: 1px solid rgba(46, 213, 115, 0.4); }
+    .btn-off { background: rgba(255, 77, 109, 0.2); color: var(--danger); border: 1px solid rgba(255, 77, 109, 0.4); }
+    .btn-del { background: rgba(255, 255, 255, 0.08); color: #ccc; }
+
+    .add-form {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border-strong);
+    }
+    .add-form.active { display: flex; }
+    .form-row { display: flex; gap: 8px; }
+
+    input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 11px 13px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: var(--accent); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #5236ff);
+      color: #fff;
+      border: none;
+      border-radius: 13px;
+      padding: 13px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(124, 92, 255, 0.3);
+    }
+    .btn-success {
+      background: linear-gradient(135deg, #2ed573, #00c48c);
+      color: #05130b;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(46, 213, 115, 0.28);
+    }
+
+    .phone-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .phone-number { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; }
+    .copy-btn {
+      background: #fff;
+      color: #07070c;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .bank-note { font-size: 13px; color: var(--muted); text-align: center; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(0, 0, 0, 0.28);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      padding: 10px 11px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 11px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    .buyer-name { font-weight: 700; color: #fff; }
+    .buyer-room { color: var(--muted); font-size: 11px; display: block; }
+    .sum-cell { font-weight: 800; color: var(--accent-2); white-space: nowrap; }
+    .time-cell { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .status-chip {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-top: 3px;
+    }
+    .st-wait { background: rgba(255, 183, 3, 0.14); color: var(--warn); }
+    .st-done { background: rgba(46, 213, 115, 0.14); color: var(--success); }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 6px 0;
+      font-size: 12px;
+      color: #626270;
+    }
+    .admin-toggle-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: #777788;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .admin-toggle-btn.active {
+      color: var(--accent-2);
+      border-color: var(--accent-2);
+      background: rgba(0, 229, 195, 0.1);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 200;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: #12121a;
+      border: 1px solid var(--border-strong);
+      border-radius: 26px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(28px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; }
+    .modal-title { font-size: 18px; font-weight: 800; }
+    .close-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      border-radius: 99px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .selected-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(124, 92, 255, 0.14);
+      border: 1px solid rgba(124, 92, 255, 0.35);
+      border-radius: 16px;
+      padding: 12px 14px;
+      gap: 10px;
+    }
+    .qty-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+    }
+    .qty-controls { display: flex; align-items: center; gap: 14px; }
+    .qty-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-pay-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1c1c26;
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transition: all 0.25s ease;
+      pointer-events: none;
+      z-index: 300;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="bg-layer">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+
+  <div class="container">
+    <header>
+      <div class="live-pill">
+        <span class="live-dot"></span>
+        <span>онлайн • обновляется само</span>
+      </div>
+      <h1>витрина в общаге</h1>
+      <p>нажми на товар → впиши имя → переведи и забирай</p>
+    </header>
+
+    <div class="admin-stats" id="adminStats">
+      <div class="stat-box">
+        <div class="stat-label">всего заказов</div>
+        <div class="stat-val" id="statOrders">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">сумма в таблице</div>
+        <div class="stat-val" id="statSum">0 ₽</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="section-title">актуальный прайс</div>
+        <div class="pill-muted" id="countBadge">загрузка...</div>
+      </div>
+
+      <div class="price-list" id="priceList"></div>
+
+      <div class="add-form" id="addForm">
+        <div class="section-title" style="color: var(--accent-2);">админ • добавить товар</div>
+        <div class="form-row">
+          <input type="text" id="newEmoji" placeholder="🔥" style="width: 64px; text-align: center;" maxlength="4">
+          <input type="text" id="newName" placeholder="название товара">
+        </div>
+        <div class="form-row">
+          <input type="text" id="newDesc" placeholder="описание (вкус / объём)">
+          <input type="number" id="newPrice" placeholder="цена ₽" style="width: 112px;">
+        </div>
+        <button class="btn-primary" onclick="addProduct()">+ добавить на витрину</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header" style="margin-bottom: 10px;">
+        <div class="section-title">реквизиты для перевода</div>
+      </div>
+      <div class="phone-row">
+        <span class="phone-number" id="phoneDisplay"></span>
+        <button class="copy-btn" onclick="copyPhone(this)">копировать</button>
+      </div>
+      <div class="bank-note" id="bankDisplay"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="section-title">последние покупки</div>
+        <div class="pill-muted">live</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>покупатель</th>
+              <th>товар</th>
+              <th>сумма</th>
+              <th>время</th>
+            </tr>
+          </thead>
+          <tbody id="purchasesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>
+      <span id="roomFooter"></span>
+      <button class="admin-toggle-btn" id="adminBtn" onclick="toggleAdmin()">🔒 админ</button>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="buyModal" onclick="if(event.target.id==='buyModal') closeBuyModal()">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="modal-title">беру этот товар</div>
+        <button class="close-btn" onclick="closeBuyModal()">✕</button>
+      </div>
+
+      <div class="selected-box">
+        <div>
+          <div id="mName" style="font-weight: 800; font-size: 16px;"></div>
+          <div id="mDesc" style="font-size: 12px; color: var(--muted);"></div>
+        </div>
+        <div id="mTotal" class="price-tag"></div>
+      </div>
+
+      <div class="qty-row">
+        <span style="font-size: 13px; color: var(--muted); font-weight: 600;">количество</span>
+        <div class="qty-controls">
+          <button class="qty-btn" onclick="changeQty(-1)">−</button>
+          <span id="mQty" style="font-size: 16px; font-weight: 800; min-width: 20px; text-align: center;">1</span>
+          <button class="qty-btn" onclick="changeQty(1)">+</button>
+        </div>
+      </div>
+
+      <div class="modal-pay-bar">
+        <div>
+          <div style="font-size: 11px; color: var(--muted);">перевод на сбербанк</div>
+          <div id="mPhone" style="font-weight: 800;"></div>
+        </div>
+        <button class="copy-btn" onclick="copyPhone(this)">копировать</button>
+      </div>
+
+      <input type="text" id="buyerName" placeholder="твоё имя (обязательно)" maxlength="32">
+      <input type="text" id="buyerRoom" placeholder="комната (необязательно)" maxlength="14">
+
+      <button class="btn-success" id="confirmBtn" onclick="confirmPurchase()">✓ я перевёл — записать</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">готово</div>
+
+  <script>
+    const CONFIG = {
+      supabaseUrl: "https://rlabpqzdiurgohvxwrdy.supabase.co",
+      supabaseKey: "sb_publishable_l_xuuEZbfyCvm3O577VJTw_SBko_Wez",
+      adminPin: "1234",
+      phone: "+7 950 207-47-78",
+      bank: "сбербанк • при переводе укажи имя",
+      roomText: "витрина общаги • без очередей"
+    };
+
+    const db = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
+
+    let isAdmin = false;
+    let selectedProduct = null;
+    let selectedQty = 1;
+    let products = [];
+    let purchases = [];
+
+    document.getElementById("phoneDisplay").textContent = CONFIG.phone;
+    document.getElementById("mPhone").textContent = CONFIG.phone;
+    document.getElementById("bankDisplay").textContent = CONFIG.bank;
+    document.getElementById("roomFooter").textContent = CONFIG.roomText;
+
+    function escapeHtml(s = "") {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function formatTime(iso) {
+      try {
+        return new Date(iso).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+      } catch {
+        return "сейчас";
+      }
+    }
+
+    async function loadAll() {
+      const [{ data: pData }, { data: bData }] = await Promise.all([
+        db.from("products").select("*").order("id", { ascending: true }),
+        db.from("purchases").select("*").order("created_at", { ascending: false }).limit(25)
+      ]);
+      if (pData) products = pData;
+      if (bData) purchases = bData;
+      renderProducts();
+      renderPurchases();
+    }
+
+    function renderProducts() {
+      const list = document.getElementById("priceList");
+      const inStockCount = products.filter(p => p.in_stock).length;
+      document.getElementById("countBadge").textContent = `${inStockCount} из ${products.length} в наличии`;
+
+      if (!products.length) {
+        list.innerHTML = `<div style="text-align:center; color:var(--muted); padding:20px 0; font-size:14px;">витрина пока пуста</div>`;
+        return;
+      }
+
+      list.innerHTML = products.map(p => `
+        <div class="price-item ${p.in_stock ? "" : "out-of-stock"}" onclick="openBuyModal(${p.id})">
+          <div class="item-left">
+            <div class="item-emoji">${escapeHtml(p.emoji || "📦")}</div>
+            <div class="item-info">
+              <h3>${escapeHtml(p.name)}</h3>
+              <span>${escapeHtml(p.description || "")}</span>
+              ${!p.in_stock ? `<div class="badge-out">нет в наличии</div>` : ""}
+            </div>
+          </div>
+          <div class="price-right">
+            <div class="price-tag">${p.price} ₽</div>
+            ${isAdmin ? `
+              <div class="admin-controls" onclick="event.stopPropagation()">
+                <button class="mini-btn ${p.in_stock ? "btn-on" : "btn-off"}" onclick="toggleStock(${p.id}, ${p.in_stock})">
+                  ${p.in_stock ? "есть" : "нет"}
+                </button>
+                <button class="mini-btn btn-del" onclick="deleteProduct(${p.id})">✕</button>
+              </div>
+            ` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderPurchases() {
+      const body = document.getElementById("purchasesBody");
+      const totalSum = purchases.reduce((acc, x) => acc + (Number(x.total_price) || 0), 0);
+      document.getElementById("statOrders").textContent = purchases.length;
+      document.getElementById("statSum").textContent = `${totalSum} ₽`;
+
+      if (!purchases.length) {
+        body.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:18px;">покупок пока нет</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = purchases.map(p => `
+        <tr>
+          <td>
+            <span class="buyer-name">${escapeHtml(p.buyer_name)}</span>
+            ${p.room ? `<span class="buyer-room">к. ${escapeHtml(p.room)}</span>` : ""}
+            <span class="status-chip ${p.status === "выдано" ? "st-done" : "st-wait"}">${escapeHtml(p.status || "ожидает")}</span>
+          </td>
+          <td>${escapeHtml(p.item_name)}${p.qty > 1 ? ` ×${p.qty}` : ""}</td>
+          <td class="sum-cell">${p.total_price} ₽</td>
+          <td class="time-cell">
+            <div>${formatTime(p.created_at)}</div>
+            ${isAdmin ? `
+              <div style="display:flex; gap:4px; margin-top:5px;">
+                ${p.status !== "выдано" ? `<button class="mini-btn btn-on" onclick="markDone(${p.id})">✓</button>` : ""}
+                <button class="mini-btn btn-del" onclick="deletePurchase(${p.id})">✕</button>
+              </div>
+            ` : ""}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function openBuyModal(id) {
+      if (isAdmin) return;
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+      if (!item.in_stock) {
+        showToast("этого сейчас нет в наличии");
+        return;
+      }
+      selectedProduct = item;
+      selectedQty = 1;
+      document.getElementById("mName").textContent = `${item.emoji || "📦"} ${item.name}`;
+      document.getElementById("mDesc").textContent = item.description || "в наличии";
+      document.getElementById("mQty").textContent = "1";
+      document.getElementById("mTotal").textContent = `${item.price} ₽`;
+      document.getElementById("buyerName").value = localStorage.getItem("last_buyer_name") || "";
+      document.getElementById("buyerRoom").value = localStorage.getItem("last_buyer_room") || "";
+      document.getElementById("buyModal").classList.add("open");
+    }
+
+    function closeBuyModal() {
+      document.getElementById("buyModal").classList.remove("open");
+      selectedProduct = null;
+    }
+
+    function changeQty(delta) {
+      if (!selectedProduct) return;
+      selectedQty = Math.max(1, Math.min(20, selectedQty + delta));
+      document.getElementById("mQty").textContent = String(selectedQty);
+      document.getElementById("mTotal").textContent = `${selectedProduct.price * selectedQty} ₽`;
+    }
+
+    async function confirmPurchase() {
+      if (!selectedProduct) return;
+      const name = document.getElementById("buyerName").value.trim();
+      const room = document.getElementById("buyerRoom").value.trim();
+      if (!name) {
+        showToast("напиши своё имя");
+        document.getElementById("buyerName").focus();
+        return;
+      }
+
+      const btn = document.getElementById("confirmBtn");
+      btn.disabled = true;
+      btn.textContent = "отправка...";
+
+      localStorage.setItem("last_buyer_name", name);
+      localStorage.setItem("last_buyer_room", room);
+
+      const { error } = await db.from("purchases").insert([{
+        buyer_name: name,
+        room,
+        item_name: `${selectedProduct.emoji || "📦"} ${selectedProduct.name}`,
+        qty: selectedQty,
+        total_price: selectedProduct.price * selectedQty,
+        status: "ожидает"
+      }]);
+
+      if (error) {
+        showToast("ошибка сети, попробуй ещё раз");
+      } else {
+        showToast("покупка записана!");
+        closeBuyModal();
+        loadAll();
+      }
+
+      btn.disabled = false;
+      btn.textContent = "✓ я перевёл — записать";
+    }
+
+    function toggleAdmin() {
+      if (isAdmin) {
+        isAdmin = false;
+        document.getElementById("addForm").classList.remove("active");
+        document.getElementById("adminStats").classList.remove("active");
+        document.getElementById("adminBtn").classList.remove("active");
+        document.getElementById("adminBtn").textContent = "🔒 админ";
+        renderProducts();
+        renderPurchases();
+        return;
+      }
+      const pin = prompt("введи пин-код:");
+      if (pin === CONFIG.adminPin) {
+        isAdmin = true;
+        document.getElementById("addForm").classList.add("active");
+        document.getElementById("adminStats").classList.add("active");
+        document.getElementById("adminBtn").classList.add("active");
+        document.getElementById("adminBtn").textContent = "🔓 выйти";
+        showToast("админка открыта");
+        renderProducts();
+        renderPurchases();
+      } else if (pin !== null) {
+        showToast("неверный пин");
+      }
+    }
+
+    async function toggleStock(id, current) {
+      await db.from("products").update({ in_stock: !current }).eq("id", id);
+      loadAll();
+    }
+
+    async function addProduct() {
+      const emoji = document.getElementById("newEmoji").value.trim() || "📦";
+      const name = document.getElementById("newName").value.trim();
+      const description = document.getElementById("newDesc").value.trim();
+      const price = parseInt(document.getElementById("newPrice").value, 10);
+
+      if (!name || Number.isNaN(price)) {
+        showToast("впиши название и цену");
+        return;
+      }
+
+      const { error } = await db.from("products").insert([{ emoji, name, description, price, in_stock: true }]);
+      if (error) return showToast("не удалось добавить");
+
+      document.getElementById("newEmoji").value = "";
+      document.getElementById("newName").value = "";
+      document.getElementById("newDesc").value = "";
+      document.getElementById("newPrice").value = "";
+      showToast("товар добавлен");
+      loadAll();
+    }
+
+    async function deleteProduct(id) {
+      await db.from("products").delete().eq("id", id);
+      showToast("товар удалён");
+      loadAll();
+    }
+
+    async function markDone(id) {
+      await db.from("purchases").update({ status: "выдано" }).eq("id", id);
+      showToast("отмечено как выдано");
+      loadAll();
+    }
+
+    async function deletePurchase(id) {
+      await db.from("purchases").delete().eq("id", id);
+      showToast("строка удалена");
+      loadAll();
+    }
+
+    function copyPhone(btn) {
+      navigator.clipboard.writeText(CONFIG.phone).then(() => {
+        const old = btn.textContent;
+        btn.textContent = "готово!";
+        btn.style.background = "#2ed573";
+        btn.style.color = "#05130b";
+        showToast("номер скопирован");
+        setTimeout(() => {
+          btn.textContent = old;
+          btn.style.background = "#fff";
+          btn.style.color = "#07070c";
+        }, 1800);
+      });
+    }
+
+    loadAll();
+    db.channel("dorm-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "products" }, loadAll)
+      .on("postgres_changes", { event: "*", schema: "public", table: "purchases" }, loadAll)
+      .subscribe();
+  </script>
+</body>
+</html>
