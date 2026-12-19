@@ -2,7 +2,13 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="витрина">
+  <meta name="theme-color" content="#050508">
+  <link rel="apple-touch-icon" id="appIconLink" href="">
+  <link rel="icon" id="faviconLink" href="">
   <title>витрина • общага</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -35,7 +41,7 @@
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      padding: 20px 14px 64px;
+      padding: max(20px, env(safe-area-inset-top)) 14px max(64px, env(safe-area-inset-bottom));
       position: relative;
       overflow-x: hidden;
     }
@@ -154,7 +160,6 @@
       display: none;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 14px;
     }
     .admin-stats.active { display: grid; }
     .stat-box {
@@ -173,9 +178,8 @@
     }
     .price-item {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+      flex-direction: column;
+      gap: 10px;
       background: var(--surface-2);
       border: 1px solid rgba(255, 255, 255, 0.06);
       border-radius: 18px;
@@ -189,13 +193,20 @@
     }
     .price-item:active { transform: scale(0.985); }
     .price-item.out-of-stock {
-      opacity: 0.45;
-      border-color: rgba(255, 77, 109, 0.22);
+      opacity: 0.5;
+      border-color: rgba(255, 77, 109, 0.24);
       cursor: not-allowed;
     }
     .price-item.out-of-stock:hover { background: var(--surface-2); }
     .price-item.out-of-stock h3 { text-decoration: line-through; }
 
+    .item-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
     .item-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .item-emoji {
       font-size: 22px;
@@ -229,21 +240,14 @@
       font-size: 10px;
       font-weight: 700;
       color: var(--danger);
-      background: rgba(255, 77, 109, 0.14);
-      padding: 2px 7px;
+      background: rgba(255, 77, 109, 0.16);
+      padding: 3px 8px;
       border-radius: 6px;
-      margin-top: 4px;
+      margin-top: 5px;
       text-transform: uppercase;
       letter-spacing: 0.4px;
     }
 
-    .price-right {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
-      flex-shrink: 0;
-    }
     .price-tag {
       font-size: 15px;
       font-weight: 800;
@@ -253,20 +257,49 @@
       padding: 6px 12px;
       border-radius: 12px;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
-    .admin-controls { display: flex; gap: 6px; }
+    /* панель кнопок админа под товаром */
+    .admin-bar {
+      display: flex;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      width: 100%;
+    }
     .mini-btn {
       border: none;
-      border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 11px;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
+    .btn-stock-hide {
+      flex: 1;
+      background: rgba(255, 77, 109, 0.16);
+      color: var(--danger);
+      border: 1px solid rgba(255, 77, 109, 0.35);
+    }
+    .btn-stock-show {
+      flex: 1;
+      background: rgba(46, 213, 115, 0.18);
+      color: var(--success);
+      border: 1px solid rgba(46, 213, 115, 0.4);
+    }
+    .btn-edit {
+      background: rgba(124, 92, 255, 0.2);
+      color: #c9bcff;
+      border: 1px solid rgba(124, 92, 255, 0.4);
+      padding: 7px 12px;
+    }
+    .btn-del {
+      background: rgba(255, 255, 255, 0.07);
+      color: #bbb;
+      padding: 7px 11px;
+    }
     .btn-on { background: rgba(46, 213, 115, 0.2); color: var(--success); border: 1px solid rgba(46, 213, 115, 0.4); }
-    .btn-off { background: rgba(255, 77, 109, 0.2); color: var(--danger); border: 1px solid rgba(255, 77, 109, 0.4); }
-    .btn-del { background: rgba(255, 255, 255, 0.08); color: #ccc; }
 
     .add-form {
       display: none;
@@ -336,7 +369,7 @@
       font-weight: 800;
       cursor: pointer;
     }
-    .bank-note { font-size: 13px; color: var(--muted); text-align: center; }
+    .bank-note { font-size: 12px; color: var(--muted); text-align: center; }
 
     .table-wrap {
       overflow-x: auto;
@@ -375,6 +408,24 @@
     }
     .st-wait { background: rgba(255, 183, 3, 0.14); color: var(--warn); }
     .st-done { background: rgba(46, 213, 115, 0.14); color: var(--success); }
+
+    /* кнопка установки на экран домой */
+    .install-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 13px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .install-btn:active { transform: scale(0.985); }
 
     footer {
       display: flex;
@@ -481,6 +532,20 @@
       padding: 10px 12px;
       font-size: 13px;
     }
+    .install-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14px;
+      color: #d7d8e5;
+      line-height: 1.45;
+    }
+    .install-step {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
+    }
 
     .toast {
       position: fixed;
@@ -583,12 +648,18 @@
       </div>
     </div>
 
+    <button class="install-btn" id="installBtn" onclick="openInstallModal()">
+      <span>📲</span>
+      <span>добавить как приложение на iphone</span>
+    </button>
+
     <footer>
       <span id="roomFooter"></span>
       <button class="admin-toggle-btn" id="adminBtn" onclick="toggleAdmin()">🔒 админ</button>
     </footer>
   </div>
 
+  <!-- окно покупки -->
   <div class="modal-backdrop" id="buyModal" onclick="if(event.target.id==='buyModal') closeBuyModal()">
     <div class="modal">
       <div class="modal-top">
@@ -628,6 +699,43 @@
     </div>
   </div>
 
+  <!-- окно редактирования товара -->
+  <div class="modal-backdrop" id="editModal" onclick="if(event.target.id==='editModal') closeEditModal()">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="modal-title">изменить товар</div>
+        <button class="close-btn" onclick="closeEditModal()">✕</button>
+      </div>
+
+      <div class="form-row">
+        <input type="text" id="editEmoji" placeholder="🔥" style="width: 64px; text-align: center;" maxlength="4">
+        <input type="text" id="editName" placeholder="название товара">
+      </div>
+      <div class="form-row">
+        <input type="text" id="editDesc" placeholder="описание (вкус / объём)">
+        <input type="number" id="editPrice" placeholder="цена ₽" style="width: 112px;">
+      </div>
+
+      <button class="btn-primary" id="saveEditBtn" onclick="saveProductEdit()">сохранить изменения</button>
+    </div>
+  </div>
+
+  <!-- подсказка по добавлению на экран домой -->
+  <div class="modal-backdrop" id="installModal" onclick="if(event.target.id==='installModal') closeInstallModal()">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="modal-title">установить как приложение</div>
+        <button class="close-btn" onclick="closeInstallModal()">✕</button>
+      </div>
+      <div class="install-steps">
+        <div class="install-step">1. в safari нажми кнопку <b>«поделиться»</b> (квадрат со стрелкой вверх внизу экрана).</div>
+        <div class="install-step">2. пролистай чуть ниже и выбери <b>«на экран „домой“»</b>.</div>
+        <div class="install-step">3. нажми <b>«добавить»</b> — появится иконка витрины, будет открываться как обычное приложение.</div>
+      </div>
+      <button class="btn-primary" onclick="closeInstallModal()">понятно</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast">готово</div>
 
   <script>
@@ -640,11 +748,48 @@
       roomText: "витрина общаги • без очередей"
     };
 
+    // генерируем красивую иконку-аватарку для iphone и вкладки браузера
+    (function generateAppIcon() {
+      const c = document.createElement("canvas");
+      c.width = 180;
+      c.height = 180;
+      const ctx = c.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 180, 180);
+      grad.addColorStop(0, "#141028");
+      grad.addColorStop(0.55, "#4c35de");
+      grad.addColorStop(1, "#00c9a7");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 180, 180);
+
+      // внутренний тёмный скруглённый квадрат
+      ctx.fillStyle = "rgba(8, 8, 14, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(18, 18, 144, 144, 34);
+      ctx.fill();
+
+      // эмодзи в центре
+      ctx.font = "84px -apple-system, Apple Color Emoji, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("⚡", 90, 96);
+
+      const url = c.toDataURL("image/png");
+      document.getElementById("appIconLink").href = url;
+      document.getElementById("faviconLink").href = url;
+    })();
+
+    // если уже открыто как приложение с экрана домой — прячем кнопку установки
+    if (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches) {
+      document.getElementById("installBtn").style.display = "none";
+    }
+
     const db = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
 
     let isAdmin = false;
     let selectedProduct = null;
     let selectedQty = 1;
+    let editingProductId = null;
     let products = [];
     let purchases = [];
 
@@ -695,25 +840,26 @@
 
       list.innerHTML = products.map(p => `
         <div class="price-item ${p.in_stock ? "" : "out-of-stock"}" onclick="openBuyModal(${p.id})">
-          <div class="item-left">
-            <div class="item-emoji">${escapeHtml(p.emoji || "📦")}</div>
-            <div class="item-info">
-              <h3>${escapeHtml(p.name)}</h3>
-              <span>${escapeHtml(p.description || "")}</span>
-              ${!p.in_stock ? `<div class="badge-out">нет в наличии</div>` : ""}
-            </div>
-          </div>
-          <div class="price-right">
-            <div class="price-tag">${p.price} ₽</div>
-            ${isAdmin ? `
-              <div class="admin-controls" onclick="event.stopPropagation()">
-                <button class="mini-btn ${p.in_stock ? "btn-on" : "btn-off"}" onclick="toggleStock(${p.id}, ${p.in_stock})">
-                  ${p.in_stock ? "есть" : "нет"}
-                </button>
-                <button class="mini-btn btn-del" onclick="deleteProduct(${p.id})">✕</button>
+          <div class="item-main">
+            <div class="item-left">
+              <div class="item-emoji">${escapeHtml(p.emoji || "📦")}</div>
+              <div class="item-info">
+                <h3>${escapeHtml(p.name)}</h3>
+                <span>${escapeHtml(p.description || "")}</span>
+                ${!p.in_stock ? `<div class="badge-out">нет в наличии</div>` : ""}
               </div>
-            ` : ""}
+            </div>
+            <div class="price-tag">${p.price} ₽</div>
           </div>
+          ${isAdmin ? `
+            <div class="admin-bar" onclick="event.stopPropagation()">
+              <button class="mini-btn ${p.in_stock ? "btn-stock-hide" : "btn-stock-show"}" onclick="toggleStock(${p.id}, ${p.in_stock})">
+                ${p.in_stock ? "убрать из наличия" : "вернуть в наличие"}
+              </button>
+              <button class="mini-btn btn-edit" onclick="openEditModal(${p.id})">✏️</button>
+              <button class="mini-btn btn-del" onclick="deleteProduct(${p.id})">✕</button>
+            </div>
+          ` : ""}
         </div>
       `).join("");
     }
@@ -820,6 +966,64 @@
       btn.textContent = "✓ я перевёл — записать";
     }
 
+    function openEditModal(id) {
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+      editingProductId = id;
+      document.getElementById("editEmoji").value = item.emoji || "";
+      document.getElementById("editName").value = item.name || "";
+      document.getElementById("editDesc").value = item.description || "";
+      document.getElementById("editPrice").value = item.price || "";
+      document.getElementById("editModal").classList.add("open");
+    }
+
+    function closeEditModal() {
+      document.getElementById("editModal").classList.remove("open");
+      editingProductId = null;
+    }
+
+    async function saveProductEdit() {
+      if (!editingProductId) return;
+      const emoji = document.getElementById("editEmoji").value.trim() || "📦";
+      const name = document.getElementById("editName").value.trim();
+      const description = document.getElementById("editDesc").value.trim();
+      const price = parseInt(document.getElementById("editPrice").value, 10);
+
+      if (!name || Number.isNaN(price)) {
+        showToast("укажи название и цену");
+        return;
+      }
+
+      const btn = document.getElementById("saveEditBtn");
+      btn.disabled = true;
+      btn.textContent = "сохранение...";
+
+      const { error } = await db
+        .from("products")
+        .update({ emoji, name, description, price })
+        .eq("id", editingProductId);
+
+      btn.disabled = false;
+      btn.textContent = "сохранить изменения";
+
+      if (error) {
+        showToast("не удалось сохранить");
+        return;
+      }
+
+      showToast("товар обновлён");
+      closeEditModal();
+      loadAll();
+    }
+
+    function openInstallModal() {
+      document.getElementById("installModal").classList.add("open");
+    }
+
+    function closeInstallModal() {
+      document.getElementById("installModal").classList.remove("open");
+    }
+
     function toggleAdmin() {
       if (isAdmin) {
         isAdmin = false;
@@ -848,6 +1052,7 @@
 
     async function toggleStock(id, current) {
       await db.from("products").update({ in_stock: !current }).eq("id", id);
+      showToast(current ? "убрано из наличия" : "снова в наличии");
       loadAll();
     }
 
@@ -874,6 +1079,7 @@
     }
 
     async function deleteProduct(id) {
+      if (!confirm("удалить этот товар с витрины?")) return;
       await db.from("products").delete().eq("id", id);
       showToast("товар удалён");
       loadAll();
